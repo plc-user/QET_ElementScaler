@@ -7,7 +7,7 @@ Additionally: A &quot;qet_directory&quot; file can be specified, in which the lo
 
 As a gimmick, you can convert QET-Elements to SVG! (see options below)<br>
 
-It compiles with C++17 activated on Debian/GNU Linux (stable, testing and unstable), ReactOS, win, ...<br>
+It compiles with C++20 activated on Debian/GNU Linux (stable, testing and unstable), ReactOS, win, ...<br>
 The ReactOS-Build can also be used with Win in a cmd-window.<br>
 
 QET_ElementScaler can process one file at a time.
