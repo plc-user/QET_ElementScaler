@@ -15,7 +15,7 @@ echo ""
 echo "--------------------------------------------------------------------------------"
 
 Compiler="g++"
-CompileOptions="-Wall -std=c++17 -O2"
+CompileOptions="-Wall -std=c++20 -O2"
 
 # compile
 $Compiler $CompileOptions -c inc/pugixml/pugixml.cpp -o obj/inc/pugixml/pugixml.o

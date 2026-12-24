@@ -48,7 +48,7 @@
 // global variables
 // =============================================================================
 
-const std::string sVersion = "v0.5.7beta1";
+const std::string sVersion = "v0.5.7beta2";
 
 // the element-file to process:
 static std::string ElementFile       ;
@@ -706,7 +706,6 @@ void ProcessElement(pugi::xml_node doc) {
     }
 }
 /******************************************************************************/
-
 
 
 

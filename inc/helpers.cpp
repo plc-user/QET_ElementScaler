@@ -34,7 +34,7 @@
 #include <fstream>      // for file-reading
 #include <sstream>      // for String-Streams
 #include <regex>        // for "double"-Check
-
+#include <format>       // for formatted output of values
 
 const char cDecSep = '.';     // Decimal-Separator for values in output-file
 // for setting a (new) Decimal-Separator
@@ -47,23 +47,24 @@ struct DecSep : std::numpunct<char> {
 /******************************************************************************/
 /******************************************************************************/
 /******************************************************************************/
-std::string FormatValue(const double value, const size_t dec){
-    if (dec == 0) {
-        return std::to_string(int(std::round(value)));
-    }
+std::string FormatValue(const double value, size_t dec){
+    // Die Eingabe überprüfen und korrigieren:
+    dec = std::min(dec, (size_t)6);
+
+    // ohne Nachkommastellen ist einfach:
+    if (dec <= 0)
+        return std::to_string(static_cast<int>(std::round(value)));
+
     double val = value;
+
     double epsilon = 0.1; // too small values will be set to "0"
     for (size_t i=0; i<dec; i++)
         epsilon = epsilon / 10.0;
-    if (val < 0.0){    // for negative values
-        if (val >= (epsilon * (-1.0)))
+    if (std::abs(val) <= epsilon)
             val = 0.0;
-    } else {           // for posivive values
-        if (val <= epsilon)
-            val = 0.0;
-    }
-    for (size_t i=0; i<dec; i++)
-        val = (val * 10.0);
+
+    val *= std::pow(10.0, dec);
+
     long int iVal = round(val);
     // we're done, if "0"
     if (iVal == 0)
@@ -94,19 +95,18 @@ std::string FormatValue(const double value, const size_t dec){
     double dVal = iVal;
     for (size_t i=0; i<dec; i++)
         dVal = (dVal / 10.0);
-    std::stringstream ss;
-    ss.imbue(std::locale(std::cout.getloc(), new DecSep));
-    ss << std::fixed << std::setprecision(dec) << dVal;
-    std::string s = ss.str();  // "s" is number always (!) with decimals
-    // delete this range of characters in order from the end of string:
-    const char chars[] = {'0', cDecSep};
-    // use range for loop to print array elements
-    for (char c : chars)
-        while (s[s.length()-1] == c) {
-            if (_DEBUG_)
-                std::cerr << "del \"" << c << "\"" << std::endl;
-            s.erase(s.length()-1, 1);
-        }
+    // create the string:
+    auto s = std::format("{:.{}f}", dVal, dec);
+    // remove trailing zeros:
+    while (!s.empty() && s.back() == '0')
+        s.pop_back();
+    // ist das letzte Zeichen der Dezimalpunkt?
+    if (!s.empty() && s.back() == '.')
+        s.pop_back();
+    // wenn der Dezimal-Trenner kein Punkt sein soll:
+    if (!(cDecSep == '.'))
+        std::replace(s.begin(), s.end(), '.', cDecSep); // braucht <algorithm>
+
 
     return s;
 }
