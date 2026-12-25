@@ -166,7 +166,6 @@ int main(int argc, char **argv)
             node.remove_attributes();
             for (const auto& [name, value] : attributes) {
                 node.append_attribute(name).set_value(value);
-                //std::cout << name << " = " << value << '\n';
             }
         }
     }
