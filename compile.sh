@@ -15,7 +15,9 @@ echo ""
 echo "--------------------------------------------------------------------------------"
 
 Compiler="g++"
-CompileOptions="-Wall -std=c++20 -O2"
+CompileOptions="-Wall -Wpedantic -std=c++20 -O2"
+
+LinkOptions="-s"
 
 # compile
 $Compiler $CompileOptions -c inc/pugixml/pugixml.cpp -o obj/inc/pugixml/pugixml.o
@@ -29,7 +31,7 @@ $Compiler -o QET_ElementScaler \
              obj/inc/helpers.o \
              obj/inc/elements.o \
              obj/main.o  \
-          -s
+           $LinkOptions
 
 # delete object-files and -dir again:
 rm -r obj &> /dev/null
