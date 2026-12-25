@@ -52,6 +52,30 @@
 //
 std::string FormatValue(const double, const size_t);
 
+
+
+//
+// --- function-prototypes for UUID-validation ---------------------------------
+//
+enum class UUIDFormat {
+    PLAIN,      // Ohne Klammern: 12345678-9abc-def0-1234-56789abcdef0
+    BRACED,     // Mit Klammern: {12345678-9abc-def0-1234-56789abcdef0}
+    INVALID     // Ungültiges Format
+};
+struct UUIDValidationResult {
+    UUIDFormat format;
+    std::string uuid;  // Die extrahierte UUID ohne Klammern
+};
+// Funktion zur Validierung einer UUID
+// autoGenerate: Falls true, wird eine ungültige UUID durch eine neue zufällige UUID ersetzt
+UUIDValidationResult validateUUID(const std::string& input, bool autoGenerate = false);
+//UUIDValidationResult validateUUID(const std::string& input);
+//
+// --- END - function-prototypes for UUID-validation ---------------------------
+//
+
+
+
 //
 // --- function-prototype for UUID-calculation ---------------------------------
 //

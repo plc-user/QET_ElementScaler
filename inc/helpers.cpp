@@ -61,7 +61,7 @@ std::string FormatValue(const double value, size_t dec){
     for (size_t i=0; i<dec; i++)
         epsilon = epsilon / 10.0;
     if (std::abs(val) <= epsilon)
-            val = 0.0;
+        val = 0.0;
 
     val *= std::pow(10.0, dec);
 
@@ -222,6 +222,43 @@ bool IsQetFont(std::string &font) {
 }
 /******************************************************************************/
 
+
+
+//
+// --- function for UUID-validation --------------------------------------------
+//
+UUIDValidationResult validateUUID(const std::string& input, bool autoGenerate) {
+    // Regex für UUID ohne Klammern
+    const std::regex plainUUIDRegex(
+        "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    );
+    // Regex für UUID in geschweiften Klammern
+    // geschweifte Klammern müssen mit doppeltem Backslash "\\" escaped werden!
+    // sonst gelten sie als "Kommando", oder so!
+    const std::regex bracedUUIDRegex(
+        "^\\{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\}$"
+    );
+    // nun wird überprüft:
+    if (std::regex_match(input, plainUUIDRegex)) {
+        return {UUIDFormat::PLAIN, input};
+    } else if (std::regex_match(input, bracedUUIDRegex)) {
+        // Entferne die Klammern
+        std::string uuid = input.substr(1, input.length() - 2);
+        return {UUIDFormat::BRACED, uuid};
+    } else {
+        if (autoGenerate) {
+            // Generiere eine neue UUID
+            std::string newUUID = CreateUUID(false);
+            return {UUIDFormat::PLAIN, newUUID};
+        } else {
+            // keine neue UUD generieren -> ungültig!!!
+            return {UUIDFormat::INVALID, ""};
+        }
+    }
+}
+//
+// --- END - function for UUID-validation --------------------------------------
+//
 
 
 //

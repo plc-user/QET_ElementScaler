@@ -153,6 +153,25 @@ int main(int argc, char **argv)
         }
     }
 
+    if (xIsElmtFile && xCreateELMT) {
+        // wir sortieren bei allen grafischen Primitiven die Attribute nach Alphabet
+        pugi::xml_node node = doc.child("definition").child("description").first_child();
+        for (; node; node = node.next_sibling()) {
+            // egal, was vorher war, wir sortieren neu!!!
+            std::map<std::string, std::string> attributes;
+            // Alle Attribute des Knotens durchlaufen
+            for (const auto& attr : node.attributes()) {
+                attributes[attr.name()] = attr.value();
+            }
+            node.remove_attributes();
+            for (const auto& [name, value] : attributes) {
+                node.append_attribute(name).set_value(value);
+                //std::cout << name << " = " << value << '\n';
+            }
+        }
+    }
+
+
     if (xCreateSVG == true) {
       // SVG-Daten erstellen
       std::string s = ToSVG(doc);

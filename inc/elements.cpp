@@ -70,17 +70,18 @@ void DefinitionLine::ReCalc(RectMinMax XYMinMax) {
 // ---
 void DefinitionLine::WriteToPugiNode(pugi::xml_node node)
 {   // sort attributes:
-    node.remove_attribute("version");
-    node.append_attribute("version").set_value(version);
-    node.remove_attribute("type");
-    node.append_attribute("type").set_value(type);
-    node.remove_attribute("link_type");
-    node.append_attribute("link_type").set_value(link_type);
-    WriteSize(node, 0);
+    WriteHeight(node, 0);
     node.remove_attribute("hotspot_x");
     node.append_attribute("hotspot_x").set_value(std::to_string(hotspot_x));
     node.remove_attribute("hotspot_y");
     node.append_attribute("hotspot_y").set_value(std::to_string(hotspot_y));
+    node.remove_attribute("link_type");
+    node.append_attribute("link_type").set_value(link_type);
+    node.remove_attribute("type");
+    node.append_attribute("type").set_value(type);
+    node.remove_attribute("version");
+    node.append_attribute("version").set_value(version);
+    WriteWidth(node, 0);
 }
 //
 //--- END - implementation of class "DefinitionLine" ---------------------------
@@ -161,6 +162,44 @@ void ElementInfo::WriteToPugiNode(pugi::xml_node node)
 
 
 //
+//--- implementation of class BaseUUID -----------------------------------------
+//
+BaseUUID::BaseUUID(std::string& s)
+{
+    auto result = validateUUID(s, true); // gibt IMMER eine gültige UUID zurück!
+    uuid = "{" + result.uuid + "}";
+}
+//
+void BaseUUID::ReadUUID(pugi::xml_node& node)
+{
+    if (node.attribute("uuid")) {
+        uuid = node.attribute("uuid").as_string();
+    } else {
+        // uuid prüfen und generieren/erneuern, falls erforderlich:
+        auto result = validateUUID(uuid, true);
+        uuid  = "{" + result.uuid + "}";
+        node.append_attribute("uuid").set_value(uuid);
+    }
+}
+//
+void BaseUUID::WriteUUID(pugi::xml_node& node)
+{
+    // uuid prüfen und generieren/erneuern, falls erforderlich:
+    auto result = validateUUID(uuid, true);
+    uuid  = "{" + result.uuid + "}";
+    // ins XML schreiben:
+    if (node.attribute("uuid"))
+        node.remove_attribute("uuid");
+    node.append_attribute("uuid").set_value(uuid);
+}
+//
+//--- END - implementation of class BaseUUID -----------------------------------
+//
+
+
+
+
+//
 //--- implementation of class BasePosition -------------------------------------
 //
 void BasePosition::ReadPosition(pugi::xml_node& node)
@@ -211,6 +250,23 @@ void BaseSize::ReadSize(pugi::xml_node& node)
         node.append_attribute("height").set_value(width);
     }
 }
+//
+void BaseSize::WriteHeight(pugi::xml_node& node, const size_t& dec)
+{
+    if (node.attribute("height")) {
+        node.remove_attribute("height");
+        node.append_attribute("height").set_value(FormatValue(height, dec));
+    }
+}
+//
+void BaseSize::WriteWidth(pugi::xml_node& node, const size_t& dec)
+{
+    if (node.attribute("width")) {
+        node.remove_attribute("width");
+        node.append_attribute("width").set_value(FormatValue(width, dec));
+    }
+}
+//
 void BaseSize::WriteSize(pugi::xml_node& node, const size_t& dec)
 {
     if (node.attribute("width")) {
@@ -433,6 +489,8 @@ void ElmtDynText::ReadFromPugiNode(pugi::xml_node& node)
     ReadPosition(node);
     if (node.attribute("rotate"))
         rotate    = node.attribute("rotate").as_bool(); // scheint eine Rotation um 0° zu sein!
+    if (node.attribute("rotation_point_center"))
+        rotation_point_center = node.attribute("rotation_point_center").as_bool();
     if (node.attribute("rotation"))
         rotation  = node.attribute("rotation").as_double();
     if (node.attribute("Halignment"))
@@ -455,14 +513,7 @@ void ElmtDynText::ReadFromPugiNode(pugi::xml_node& node)
         color     = node.attribute("color").as_string();
     if (node.attribute("frame"))
         frame     = node.attribute("frame").as_bool();
-    if (node.attribute("uuid")) {
-        uuid      = node.attribute("uuid").as_string();
-        if (uuid.length() != 38)
-            uuid  = "{" + CreateUUID(false) + "}";
-    } else {
-        uuid      = "{" + CreateUUID(false) + "}";
-        node.append_attribute("uuid").set_value(uuid);
-    }
+    ReadUUID(node);
     if (node.attribute("keep_visual_rotation"))
         keep_visual_rotation
                   = node.attribute("keep_visual_rotation").as_bool();
@@ -493,66 +544,7 @@ void ElmtDynText::ReadFromPugiNode(pugi::xml_node& node)
 // ---
 void ElmtDynText::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
 {
-    // Attribute löschen und wieder anfügen zum sortieren
-    WritePosition(node, decimals);
-    if (node.attribute("text_width")) {
-        node.remove_attribute("text_width");
-        if ( text_width < 0.0 ) { text_width = -1.0; }
-        node.append_attribute("text_width").set_value(FormatValue(text_width, 0));
-    }
-    if (node.attribute("Halignment")) {
-        node.remove_attribute("Halignment");
-        node.append_attribute("Halignment").set_value(Halignment);
-    }
-    if (node.attribute("Valignment")) {
-        node.remove_attribute("Valignment");
-        node.append_attribute("Valignment").set_value(Valignment);
-    }
-    if (node.attribute("frame")) {
-        node.remove_attribute("frame");
-        node.append_attribute("frame").set_value(frame);
-    }
-    if (node.attribute("rotate")) {
-        node.remove_attribute("rotate");
-        node.append_attribute("rotate").set_value(rotate);
-    }
-    if (node.attribute("rotation")) {
-        node.remove_attribute("rotation");
-        node.append_attribute("rotation").set_value(FormatValue(rotation, 0));
-    }
-    if (node.attribute("keep_visual_rotation")) {
-        node.remove_attribute("keep_visual_rotation");
-        node.append_attribute("keep_visual_rotation").set_value((keep_visual_rotation ? "true" : "false"));
-    }
-    if (node.attribute("text_from")) {
-        node.remove_attribute("text_from");
-        node.append_attribute("text_from").set_value(text_from);
-    }
-    if (node.attribute("size")) {
-        node.remove_attribute("size");
-        node.append_attribute("size").set_value(FormatValue(size, 0));
-    }
-    if (node.attribute("font_size")) {
-        node.remove_attribute("font_size");
-        node.append_attribute("font_size").set_value(FormatValue(size, 0));
-    }
-    if (node.attribute("text")) { // noch nötig??
-        node.remove_attribute("text");
-        node.append_attribute("text").set_value(text);
-    }
-    if (node.attribute("uuid")) {
-        node.remove_attribute("uuid");
-        node.append_attribute("uuid").set_value(uuid);
-    }
-    if (node.attribute("font")) {
-        node.remove_attribute("font");
-        node.append_attribute("font").set_value(font);
-    }
-    if (node.attribute("color")) {
-        node.remove_attribute("color");
-        node.append_attribute("color").set_value(color);
-    }
-    // nun die Unter-Elemente:
+    // nur die Unter-Elemente:
     if (node.child("text"))
         node.child("text").text().set(text);
     if (node.child("color"))
@@ -690,29 +682,12 @@ void ElmtText::ReadFromPugiNode(pugi::xml_node& node)
       vsFont[1] = FormatValue(size, 0);
       CreateFontString();
     }
+    ReadUUID(node);
 }
 // ---
 void ElmtText::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
-{   // sort attributes by removing and re-adding
-    node.remove_attribute("text");
-    node.prepend_attribute("text").set_value(text);
-    WritePosition(node, decimals);
-    if (node.attribute("size")) {
-        node.remove_attribute("size");
-        node.append_attribute("size").set_value(FormatValue(size, 0));
-    }
-    if (node.attribute("rotation")) {
-        node.remove_attribute("rotation");
-        node.append_attribute("rotation").set_value(FormatValue(rotation, 0));
-    }
-    if (node.attribute("font")) {
-        node.remove_attribute("font");
-        node.append_attribute("font").set_value(font);
-    }
-    if (node.attribute("color")) {
-        node.remove_attribute("color");
-        node.append_attribute("color").set_value(color);
-    }
+{
+    //
 }
 // ---
 void ElmtText::Rot90(void){
@@ -857,6 +832,7 @@ void ElmtArc::ReadFromPugiNode(pugi::xml_node& node)
 {
     ReadPosition(node);
     ReadSize(node);
+    ReadUUID(node);
     start     = node.attribute("start").as_double();
     angle     = node.attribute("angle").as_double();
     antialias = node.attribute("antialias").as_bool();
@@ -886,17 +862,8 @@ void ElmtArc::DetermineMinMax(){
 }
 // ---
 void ElmtArc::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
-{   // sort attributes:
-    WritePosition(node, decimals);
-    WriteSize(node, decimals);
-    node.remove_attribute("start");
-    node.append_attribute("start").set_value(FormatValue(start, 0));
-    node.remove_attribute("angle");
-    node.append_attribute("angle").set_value(FormatValue(angle, 0));
-    node.remove_attribute("style");
-    node.append_attribute("style").set_value(style);
-    node.remove_attribute("antialias");
-    node.append_attribute("antialias").set_value(antialias);
+{
+    //
 }
 // ---
 void ElmtArc::Rot90(void)
@@ -942,6 +909,7 @@ bool ElmtPolygon::ReadFromPugiNode(pugi::xml_node& node)
         closed    = node.attribute("closed").as_bool();
     antialias = node.attribute("antialias").as_bool();
     style     = node.attribute("style").as_string();
+    ReadUUID(node);
     // insert values in map to automatically sort:
     std::map<uint64_t, double> valX;
     std::map<uint64_t, double> valY;
@@ -992,33 +960,8 @@ bool ElmtPolygon::ReadFromPugiNode(pugi::xml_node& node)
 }
 // ---
 void ElmtPolygon::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
-{   // wir sortieren die Attribute
-    // zuerst sind die Polygon-Punkte dran:
-    for (const auto &pt : polygon) {
-        std::string s = "";
-        s = "x" + std::to_string(pt.i);
-        node.remove_attribute(s);   // to sort the polygon-points...
-        node.append_attribute(s).set_value(FormatValue(pt.x, decimals));
-        s = "y" + std::to_string(pt.i);
-        node.remove_attribute(s);   // to sort the polygon-points...
-        node.append_attribute(s).set_value(FormatValue(pt.y, decimals));
-    }
-    // dann die sonstigen Eigenschaften des Polygons:
-    if (node.attribute("closed"))
-        node.remove_attribute("closed");
-    // "closed" ist nur drin, wenn "false":
-    if (closed == false)
-        node.append_attribute("closed").set_value(closed);
-    // antialias kommt dazu?
-    if (node.attribute("antialias")) {
-        node.remove_attribute("antialias");
-        node.append_attribute("antialias").set_value(antialias);
-    }
-    // einen Style hat das Polygon auch:
-    if (node.attribute("style")) {
-        node.remove_attribute("style");
-        node.append_attribute("style").set_value(style);
-    }
+{
+    //
 }
 // ---
 bool ElmtPolygon::CheckIndex(const std::string sType){
@@ -1153,21 +1096,29 @@ void ElmtEllipse::ReadFromPugiNode(pugi::xml_node& node)
 {
     ReadPosition(node);
     ReadSize(node);
+    ReadUUID(node);
     antialias = node.attribute("antialias").as_bool();
     style     = node.attribute("style").as_string();
 }
 // ---
 void ElmtEllipse::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
-{   // sort attributes:
-    WritePosition(node, decimals);
-    WriteSize(node, decimals);
-    if (node.attribute("style")){
-        node.remove_attribute("style");
-        node.append_attribute("style").set_value(style);
-    }
-    if (node.attribute("antialias")){
-        node.remove_attribute("antialias");
-        node.append_attribute("antialias").set_value(antialias);
+{
+    // only add/remove attributes, that differ with circle and ellipse
+    // sorting of attributes comes later in main
+    bool isCircle = (width == height);
+    if (isCircle) {
+        node.set_name("circle");
+        if (node.attribute("height"))
+            node.remove_attribute("height");
+        if (node.attribute("width"))
+            node.remove_attribute("width");
+        node.append_attribute("diameter").set_value(FormatValue(height, 2));
+    } else {
+        node.set_name("ellipse");
+        if (node.attribute("diameter"))
+            node.remove_attribute("diameter");
+        node.append_attribute("height").set_value(FormatValue(height, 2));
+        node.append_attribute("width").set_value(FormatValue(width, 2));
     }
 }
 // ---
@@ -1208,20 +1159,12 @@ void ElmtRect::ReadFromPugiNode(pugi::xml_node& node)
     ReadSize(node);
     antialias = node.attribute("antialias").as_bool();
     style     = node.attribute("style").as_string();
+    ReadUUID(node);
 }
 // ---
 void ElmtRect::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
 {
-    WritePosition(node, decimals);
-    WriteSize(node, decimals);
-    node.remove_attribute("rx");
-    node.append_attribute("rx").set_value(FormatValue(rx, decimals));
-    node.remove_attribute("ry");
-    node.append_attribute("ry").set_value(FormatValue(ry, decimals));
-    node.remove_attribute("style");
-    node.append_attribute("style").set_value(style);
-    node.remove_attribute("antialias");
-    node.append_attribute("antialias").set_value(antialias);
+    //
 }
 // ---
 void ElmtRect::Rot90(void)
@@ -1263,6 +1206,7 @@ bool ElmtLine::ReadFromPugiNode(pugi::xml_node& node)
     end2      = node.attribute("end2").as_string();
     antialias = node.attribute("antialias").as_bool();
     style     = node.attribute("style").as_string();
+    ReadUUID(node);
     // Gibt es die Attribute überhaupt???
     if ((node.attribute("x1") && node.attribute("x2") &&
          node.attribute("y1") && node.attribute("y2"))   == false) {
@@ -1276,27 +1220,8 @@ bool ElmtLine::ReadFromPugiNode(pugi::xml_node& node)
 }
 // ---
 void ElmtLine::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
-{   // sort attributes
-    node.remove_attribute("x1");
-    node.append_attribute("x1").set_value(FormatValue(polygon[0].x, decimals));
-    node.remove_attribute("y1");
-    node.append_attribute("y1").set_value(FormatValue(polygon[0].y, decimals));
-    node.remove_attribute("x2");
-    node.append_attribute("x2").set_value(FormatValue(polygon[1].x, decimals));
-    node.remove_attribute("y2");
-    node.append_attribute("y2").set_value(FormatValue(polygon[1].y, decimals));
-    node.remove_attribute("end1");
-    node.append_attribute("end1").set_value(end1);
-    node.remove_attribute("end2");
-    node.append_attribute("end2").set_value(end2);
-    node.remove_attribute("length1");
-    node.append_attribute("length1").set_value(FormatValue(length1, decimals));
-    node.remove_attribute("length2");
-    node.append_attribute("length2").set_value(FormatValue(length2, decimals));
-    node.remove_attribute("style");
-    node.append_attribute("style").set_value(style);
-    node.remove_attribute("antialias");
-    node.append_attribute("antialias").set_value(antialias);
+{
+    //
 }
 // ---
 std::string ElmtLine::AsSVGstring(const size_t& decimals)
@@ -1432,38 +1357,12 @@ void ElmtTerminal::ReadFromPugiNode(pugi::xml_node& node)
     type        = node.attribute("type").as_string();
     if (type.length() == 0) { type = "Generic"; }
     name        = node.attribute("name").as_string();
-    uuid        = node.attribute("uuid").as_string();
-    if (uuid.length() != 38) {
-        uuid  = "{" + CreateUUID(false) + "}";
-        node.remove_attribute("uuid");
-        node.prepend_attribute("uuid").set_value(uuid);
-    }
+    ReadUUID(node);
 }
 // ---
 void ElmtTerminal::WriteToPugiNode(pugi::xml_node& node)
 {
-    // to achieve a constant order we need to remove and append attributes
-    if (node.attribute("uuid")) {
-        node.remove_attribute("uuid");
-        node.prepend_attribute("uuid").set_value(uuid);
-    } else {
-        node.prepend_attribute("uuid").set_value("{" + CreateUUID(false) + "}");
-    }
-    if (node.attribute("name")) {
-        node.remove_attribute("name");
-        node.append_attribute("name").set_value(name);
-    } else {
-        node.append_attribute("name").set_value("");
-    }
-    WritePosition(node, 0);
-    node.remove_attribute("orientation");
-    node.append_attribute("orientation").set_value(orientation);
-    if (node.attribute("type")) {
-        node.remove_attribute("type");
-        node.append_attribute("type").set_value(type);
-    } else {
-        node.append_attribute("type").set_value("Generic");
-    }
+    //
 }
 // ---
 void ElmtTerminal::Rot90(void){

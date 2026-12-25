@@ -172,6 +172,27 @@ class BaseElement {
 //
 
 //
+//--- definition of class "BaseUUID" ----------------------------------------
+//
+class BaseUUID {
+   protected:
+      // enthält nur eine UUID:
+      std::string uuid = "";
+   private:
+      //
+   public:
+      BaseUUID() {}
+      BaseUUID(std::string& s);
+      std::string GetUUID() { return uuid; }
+      void ReadUUID(pugi::xml_node& node);
+      void RenewUUID() { uuid = "{" + CreateUUID(false) + "}"; }
+      void WriteUUID(pugi::xml_node& node);
+};
+//
+//--- END - definition of class "BaseUUID" ----------------------------------
+//
+
+//
 //--- definition of class "BaseStyle" ------------------------------------------
 //
 class BaseStyle {
@@ -272,6 +293,8 @@ class BaseSize {
       double GetWidth()                 { return width; }
       double GetHeight()                { return height; }
       void ReadSize(pugi::xml_node&);
+      void WriteHeight(pugi::xml_node&, const size_t&);
+      void WriteWidth(pugi::xml_node&, const size_t&);
       void WriteSize(pugi::xml_node&, const size_t&);
       void SetWidth(const double& val)  { width = val; }
       void SetHeight(const double& val) { height = val; }
@@ -295,7 +318,8 @@ class BaseSize {
 //
 //--- START - definition of definition-line of Elements ------------------------
 //
-class DefinitionLine : public BaseSize
+class DefinitionLine : public BaseSize,
+                       public BaseUUID
 {
    private:
       std::string Type = "DefinitionLine";
@@ -351,11 +375,13 @@ class ElmtInput : public BaseElement,
 //--- definition of class "ElmtDynText" ----------------------------------------
 //
 class ElmtDynText : public BaseElement,
-                    public BasePosition
+                    public BasePosition,
+                    public BaseUUID
 {
     private:
       double text_width = -1.0;
       bool rotate = true;
+      bool rotation_point_center = false;
       bool frame = false;
       bool keep_visual_rotation = false;
       std::string uuid;
@@ -377,7 +403,7 @@ class ElmtDynText : public BaseElement,
                        }
       void Clear(void) {
                          BasePosition::Clear();
-                         rotate = true; rotation = 0.0;
+                         rotate = true; rotation_point_center = false; rotation = 0.0;
                          text_width = -1.0;
                          font.clear();
                          info_name.clear();
@@ -413,7 +439,8 @@ class ElmtDynText : public BaseElement,
 //--- definition of class "ElmtText" -------------------------------------------
 //
 class ElmtText : public BaseElement,
-                 public BasePosition
+                 public BasePosition,
+                 public BaseUUID
 {  // Schrift-Eigenschaften (Größe, etc.) extrahieren bzw. bearbeiten
    private:
       std::vector<std::string> vsFont;
@@ -506,7 +533,8 @@ class ElmtText : public BaseElement,
 //--- definition of class "ElmtPolygon" ----------------------------------------
 //
 class ElmtPolygon : public BaseElement,
-                    public BaseStyle
+                    public BaseStyle,
+                    public BaseUUID
 {
    protected:
       std::vector<PolyPoint> polygon;
@@ -569,7 +597,9 @@ class ElmtPolygon : public BaseElement,
 //
 //--- definition of class "ElmtLine" -------------------------------------------
 //
-class ElmtLine : public ElmtPolygon {
+class ElmtLine : public ElmtPolygon
+                 // public BaseUUID ist schon über das Polygon drin!!!
+{
    protected:
        //
    private:
@@ -620,7 +650,8 @@ class ElmtLine : public ElmtPolygon {
 class ElmtEllipse : public BaseElement,
                     public BasePosition,
                     public BaseSize,
-                    public BaseStyle
+                    public BaseStyle,
+                    public BaseUUID
 {
    protected:
       //
@@ -654,7 +685,8 @@ class ElmtEllipse : public BaseElement,
 class ElmtRect : public BaseElement,
                  public BasePosition,
                  public BaseSize,
-                 public BaseStyle
+                 public BaseStyle,
+                 public BaseUUID
 {
     protected:
         //
@@ -694,7 +726,8 @@ class ElmtRect : public BaseElement,
 class ElmtArc : public BaseElement,
                 public BasePosition,
                 public BaseSize,
-                public BaseStyle
+                public BaseStyle,
+                public BaseUUID
 {
    protected:
        //
@@ -747,7 +780,8 @@ class ElmtArc : public BaseElement,
 //--- definition of class "ElmtTerminal" ---------------------------------------
 //
 class ElmtTerminal : public BaseElement,
-                     public BasePosition
+                     public BasePosition,
+                     public BaseUUID
 {
    // fügt ... hinzu
    protected:
@@ -756,23 +790,19 @@ class ElmtTerminal : public BaseElement,
       std::string orientation = "n";
       std::string type        = "Generic";
       std::string name        ;
-      std::string uuid        = "{}";
    public:
       ElmtTerminal() : BaseElement("terminal") {
                        //std::cerr << " default-constructor Terminal - Typ: " << Type << "\n";
                        }
-      void Clear(void) { x = 0.0; y = 0.0; orientation = "n"; type = "Generic"; name.clear(); uuid.clear(); }
+      void Clear(void) { x = 0.0; y = 0.0; orientation = "n"; type = "Generic"; name.clear(); }
       void ReadFromPugiNode(pugi::xml_node&);
       void WriteToPugiNode(pugi::xml_node&);
-      void CreateNewUUID(void) { uuid = "{" + CreateUUID(false) + "}"; }
       std::string GetOrientation() { return orientation; }
       std::string GetType()        { return type; }
       std::string GetName()        { return name; }
-      std::string GetUUID()        { return uuid; }
       void SetOrientation(const std::string& val) { orientation = val; }
       void SetType(const std::string& val)        { type = val; }
       void SetName(const std::string& val)        { name = val; }
-      void SetUUID(const std::string& val)        { uuid = val; }
       std::string AsSVGstring(const size_t&);
       void Flip(void) { y *= (-1.0);
                         if (orientation == "n") orientation = "s";
