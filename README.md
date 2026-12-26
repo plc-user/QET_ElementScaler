@@ -60,7 +60,7 @@ QET_ElementScaler [options] &lt;file&gt; <br>
                          (useful during creation of elements) 
   "--Rot90"              rotate element clockwise by 90 degree
                          (useful during creation of elements)
-  "--OptimizeArcs\"      Overlapping and adjacent arcs are combined.
+  "--OptimizeArcs"       Overlapping and adjacent arcs are combined.
                          360° arcs are converted to ellipses.
   "--FixFonts"           replace every font that is not delivered
                          by QElectroTech by one of Liberation Sans,
