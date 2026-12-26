@@ -544,15 +544,9 @@ void ElmtDynText::ReadFromPugiNode(pugi::xml_node& node)
 // ---
 void ElmtDynText::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
 {
-    // nur die Unter-Elemente:
-    if (node.child("text"))
-        node.child("text").text().set(text);
-    if (node.child("color"))
-        node.child("color").text().set(color);
-    if (node.child("info_name"))
-        node.child("info_name").text().set(info_name);
-    if (node.child("composite_text"))
-        node.child("composite_text").text().set(composite_text);
+    //
+    WritePosition(node, decimals);
+    node.attribute("rotation").set_value(FormatValue(rotation, 0));
 }
 // ---
 void ElmtDynText::Rot90(void){
@@ -688,6 +682,8 @@ void ElmtText::ReadFromPugiNode(pugi::xml_node& node)
 void ElmtText::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
 {
     //
+    WritePosition(node, decimals);
+    node.attribute("rotation").set_value(FormatValue(rotation, 0));
 }
 // ---
 void ElmtText::Rot90(void){
@@ -864,6 +860,10 @@ void ElmtArc::DetermineMinMax(){
 void ElmtArc::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
 {
     //
+    WritePosition(node, 2);
+    WriteSize(node, 2);
+    node.attribute("start").set_value(FormatValue(start, 1));
+    node.attribute("angle").set_value(FormatValue(angle, 1));
 }
 // ---
 void ElmtArc::Rot90(void)
@@ -962,6 +962,15 @@ bool ElmtPolygon::ReadFromPugiNode(pugi::xml_node& node)
 void ElmtPolygon::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
 {
     //
+    for (const auto &pt : polygon) {
+        std::string s = "";
+        s = "x" + std::to_string(pt.i);
+        node.remove_attribute(s);   // to sort the polygon-points...
+        node.append_attribute(s).set_value(FormatValue(pt.x, decimals));
+        s = "y" + std::to_string(pt.i);
+        node.remove_attribute(s);   // to sort the polygon-points...
+        node.append_attribute(s).set_value(FormatValue(pt.y, decimals));
+    }
 }
 // ---
 bool ElmtPolygon::CheckIndex(const std::string sType){
@@ -1105,21 +1114,20 @@ void ElmtEllipse::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
 {
     // only add/remove attributes, that differ with circle and ellipse
     // sorting of attributes comes later in main
-    bool isCircle = (width == height);
-    if (isCircle) {
+    if (width == height) {
         node.set_name("circle");
         if (node.attribute("height"))
             node.remove_attribute("height");
         if (node.attribute("width"))
             node.remove_attribute("width");
-        node.append_attribute("diameter").set_value(FormatValue(height, 2));
+        node.append_attribute("diameter").set_value(FormatValue(height, decimals));
     } else {
         node.set_name("ellipse");
         if (node.attribute("diameter"))
             node.remove_attribute("diameter");
-        node.append_attribute("height").set_value(FormatValue(height, 2));
-        node.append_attribute("width").set_value(FormatValue(width, 2));
+        WriteSize(node, decimals);
     }
+    WritePosition(node, decimals);
 }
 // ---
 void ElmtEllipse::Rot90(void)
@@ -1165,6 +1173,10 @@ void ElmtRect::ReadFromPugiNode(pugi::xml_node& node)
 void ElmtRect::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
 {
     //
+    WritePosition(node, decimals);
+    WriteSize(node, decimals);
+    node.attribute("rx").set_value(FormatValue(rx, decimals));
+    node.attribute("ry").set_value(FormatValue(ry, decimals));
 }
 // ---
 void ElmtRect::Rot90(void)
@@ -1222,6 +1234,12 @@ bool ElmtLine::ReadFromPugiNode(pugi::xml_node& node)
 void ElmtLine::WriteToPugiNode(pugi::xml_node& node, const size_t& decimals)
 {
     //
+    node.attribute("x1").set_value(FormatValue(polygon[0].x, decimals));
+    node.attribute("x2").set_value(FormatValue(polygon[1].x, decimals));
+    node.attribute("y1").set_value(FormatValue(polygon[0].y, decimals));
+    node.attribute("y2").set_value(FormatValue(polygon[1].y, decimals));
+    node.attribute("length1").set_value(FormatValue(length1, decimals));
+    node.attribute("length2").set_value(FormatValue(length2, decimals));
 }
 // ---
 std::string ElmtLine::AsSVGstring(const size_t& decimals)
@@ -1363,6 +1381,7 @@ void ElmtTerminal::ReadFromPugiNode(pugi::xml_node& node)
 void ElmtTerminal::WriteToPugiNode(pugi::xml_node& node)
 {
     //
+    WritePosition(node, 0);
 }
 // ---
 void ElmtTerminal::Rot90(void){

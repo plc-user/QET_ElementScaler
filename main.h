@@ -48,7 +48,7 @@
 // global variables
 // =============================================================================
 
-const std::string sVersion = "v0.5.7beta4";
+const std::string sVersion = "v0.5.7beta5";
 
 // the element-file to process:
 static std::string ElementFile       ;
@@ -547,6 +547,7 @@ void ProcessElement(pugi::xml_node doc) {
             if (xRotate90) rect.Rot90();
             rect.Scale(scaleX, scaleY);
             if (xMoveElement) rect.Move(moveX, moveY);
+            rect.WriteToPugiNode(node, decimals);
             ElmtMinMax.addx(rect.GetX());
             ElmtMinMax.addx(rect.GetX()+rect.GetWidth());
             ElmtMinMax.addy(rect.GetY());
@@ -562,6 +563,7 @@ void ProcessElement(pugi::xml_node doc) {
             arc.Scale(scaleX, scaleY);
             if (xMoveElement) arc.Move(moveX, moveY);
             arc.Normalize();
+            arc.WriteToPugiNode(node, decimals);
             ElmtMinMax.addx(arc.GetMinX());
             ElmtMinMax.addx(arc.GetMaxX());
             ElmtMinMax.addy(arc.GetMinY());
@@ -590,6 +592,7 @@ void ProcessElement(pugi::xml_node doc) {
             if (xRotate90) text.Rot90();
             text.Scale(scaleX, scaleY);
             if (xMoveElement) text.Move(moveX, moveY);
+            text.WriteToPugiNode(node, decimals);
             if ((xFixFonts) && (text.CheckFont() == false)) { uiFontsReplaced++; }
             if (!((text.GetText().empty()) || (text.GetText() == "_"))) {
                 ElmtMinMax.addx(text.GetX()-text.GetSize());
@@ -606,6 +609,7 @@ void ProcessElement(pugi::xml_node doc) {
             if (xRotate90) term.Rot90();
             term.Scale(scaleX, scaleY);
             if (xMoveElement) term.Move(moveX, moveY);
+            term.WriteToPugiNode(node); // no decimals for terminals
             if (node.attribute("uuid")) {
                 lsUUIDsTerminals.push_back(node.attribute("uuid").as_string());
             }
@@ -626,6 +630,7 @@ void ProcessElement(pugi::xml_node doc) {
             if (xRotate90) dyntext.Rot90();
             dyntext.Scale(scaleX, scaleY);
             if (xMoveElement) dyntext.Move(moveX, moveY);
+            dyntext.WriteToPugiNode(node, decimals);
             if (node.attribute("uuid")) {
                 lsUUIDsDynTexts.push_back(node.attribute("uuid").as_string());
             }
@@ -646,6 +651,7 @@ void ProcessElement(pugi::xml_node doc) {
                 line.Scale(scaleX, scaleY);
                 if (xMoveElement) line.Move(moveX, moveY);
                 line.CleanUp(node, MinLineLength);
+                line.WriteToPugiNode(node, decimals);
                 if (line.CheckIndex(node.name()) == true) {
                     ElmtMinMax.addx(line.GetMinX());
                     ElmtMinMax.addx(line.GetMaxX());
@@ -666,6 +672,7 @@ void ProcessElement(pugi::xml_node doc) {
                 poly.Scale(scaleX, scaleY);
                 if (xMoveElement) poly.Move(moveX, moveY);
                 poly.CleanUp(node, MinLineLength);
+                poly.WriteToPugiNode(node, decimals);
                 if (poly.CheckIndex(node.name()) == true) {
                     ElmtMinMax.addx(poly.GetMinX());
                     ElmtMinMax.addx(poly.GetMaxX());

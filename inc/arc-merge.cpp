@@ -29,6 +29,7 @@
 
 // project-includes
 #include "pugixml/pugixml.hpp"
+#include "helpers.h"
 #include "arc-merge.h"
 
 #include <algorithm>
@@ -186,7 +187,15 @@ std::vector<Interval> mergeAngles(const std::vector<const Arc*>& group) {
     return merged;
 }
 
-void setNumber(pugi::xml_node n, const char* name, double v, size_t decimals) {
+void setString(pugi::xml_node node, const std::string name, const std::string text)
+{
+    // ein text-Attribut anhängen
+    pugi::xml_attribute attr = node.attribute(name);
+    if (!attr) attr = node.append_attribute(name);
+    attr.set_value(text);
+}
+
+void setNumber(pugi::xml_node n, const std::string name, double v, size_t decimals) {
     // die Zahl als String formatieren
     decimals = std::max(decimals, (size_t)6);
     std::string nr = std::format("{:.{}f}", v, decimals);
@@ -197,14 +206,19 @@ void setNumber(pugi::xml_node n, const char* name, double v, size_t decimals) {
     // und in den Node schreiben
     pugi::xml_attribute attr = n.attribute(name);
     if (!attr) attr = n.append_attribute(name);
-    attr.set_value(nr.c_str());
+    attr.set_value(nr);
 }
 
 // Schreibt einen Bogen bzw. eine Ellipse vollständig neu.
 // Bei einem Vollkreis wird der Knotenname auf "ellipse" gesetzt und
 // die Attribute "start" und "angle" werden weggelassen.
 void writeShape(pugi::xml_node n, const Arc& src, double start, double angle,
-                bool fullCircle) {
+                bool fullCircle)
+{
+    auto result = validateUUID("", true);
+    std::string uuid  = "{" + result.uuid + "}";
+    //node.append_attribute("uuid").set_value(uuid);
+
     while (pugi::xml_attribute a = n.first_attribute()) {
         n.remove_attribute(a);
     }
@@ -219,6 +233,7 @@ void writeShape(pugi::xml_node n, const Arc& src, double start, double angle,
     setNumber(n, "y", src.y, 2);
     setNumber(n, "width", src.width, 2);
     setNumber(n, "height", src.height, 2);
+    setString(n, "uuid", uuid);
 
     if (!fullCircle) {
         setNumber(n, "start", start, 1);
