@@ -15,13 +15,20 @@ rem compile with GCC in "path"
 @echo on
 
 g++.exe -Wall -std=c++20 -O2 -Iinclude -c inc/pugixml/pugixml.cpp -o obj/inc/pugixml/pugixml.o
+g++.exe -Wall -std=c++20 -O2 -Iinclude -c inc/arc-merge.cpp       -o obj/inc/arc-merge.o
 g++.exe -Wall -std=c++20 -O2 -Iinclude -c inc/helpers.cpp         -o obj/inc/helpers.o
 g++.exe -Wall -std=c++20 -O2 -Iinclude -c inc/elements.cpp        -o obj/inc/elements.o
 g++.exe -Wall -std=c++20 -O2 -Iinclude -c main.cpp                -o obj/main.o
 
 
 rem link it all:
-g++.exe -o QET_ElementScaler obj/inc/pugixml/pugixml.o obj/inc/helpers.o obj/inc/elements.o obj/main.o -s
+g++.exe -o QET_ElementScaler ^
+           obj/inc/pugixml/pugixml.o ^
+           obj/inc/arc-merge.o ^
+           obj/inc/helpers.o ^
+           obj/inc/elements.o ^
+           obj/main.o ^
+        -s
 
 
 @echo off

@@ -43,6 +43,7 @@
 
 // own header(s):
 #include "main.h"
+#include "inc/arc-merge.h"
 
 
 // =============================================================================
@@ -151,6 +152,13 @@ int main(int argc, char **argv)
         } else {
             ProcessElement(doc);
         }
+    }
+
+
+    // optimize the Element-file: overlapping arcs
+    if (xIsElmtFile && xOptimizeArcs) {
+        size_t removed = arcmerge::mergeArcs(doc);
+        std::cerr << "[Info] Combined " << removed << " arcs.\n";
     }
 
     if (xIsElmtFile && xCreateELMT) {

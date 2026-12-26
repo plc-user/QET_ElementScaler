@@ -48,7 +48,7 @@
 // global variables
 // =============================================================================
 
-const std::string sVersion = "v0.5.7beta3";
+const std::string sVersion = "v0.5.7beta4";
 
 // the element-file to process:
 static std::string ElementFile       ;
@@ -77,6 +77,7 @@ static bool xRotate90           = false;
 static bool xOnlyCleanMeta      = false;
 static bool xFixFonts           = false;
 static bool xOnlyFixFonts       = false;
+static bool xOptimizeArcs       = false;
 
 // to find out, if we need to renew UUIDs for "dynamic_text" or "terminal":
 static std::list <std::string> lsUUIDsDynTexts;
@@ -129,6 +130,7 @@ static struct option long_options[]={
     {"OnlyCleanMeta",no_argument,nullptr,1006},  // "long-opt" only!!!
     {"FixFonts",no_argument,nullptr,1007},  // "long-opt" only!!!
     {"OnlyFixFonts",no_argument,nullptr,1008},  // "long-opt" only!!!
+    {"OptimizeArcs",no_argument,nullptr,1009},  // "long-opt" only!!!
     {0,0,0,0}
   };
 
@@ -214,6 +216,13 @@ int parseCommandline(int argc, char *argv[]) {
                     if (_DEBUG_)
                         std::cerr << "ONLY replace fonts not delivered by QET by included fonts\n";
                     xOnlyFixFonts = true;
+                }
+                break;
+            case 1009:
+                if (std::string(long_options[option_index].name) == "OptimizeArcs"){
+                    if (_DEBUG_)
+                        std::cerr << "Overlapping arcs will be combined\n";
+                    xOptimizeArcs = true;
                 }
                 break;
             case 'd':
@@ -402,6 +411,8 @@ void PrintHelp(const std::string &s, const std::string &v){
     << "                         (useful during creation of elements)           \n"
     << "  \"--Rot90\"              rotate element clockwise by 90 degree        \n"
     << "                         (useful during creation of elements)           \n"
+    << "  \"--OptimizeArcs\"       Overlapping and adjacent arcs are combined.  \n"
+    << "                         360° arcs are converted to ellipses.           \n"
     << "  \"--FixFonts\"           replace every font that is not delivered     \n"
     << "                         by QElectroTech by one of Liberation Sans,     \n"
     << "                         Liberation Serif or Liberation Mono            \n"
